@@ -7,14 +7,23 @@ inport = mido.open_input('Launchpad Mini MK3:Launchpad Mini MK3 LPMiniMK3 MI 24:
 
 def color_represent(initial_color):
     color = initial_color
-    for row in range(0, 8):
+    for row in range(8, 0, -1):
         for col in range(0, 8):
-            note = 11 + 10*row + col
+            note = 1 + 10*row + col
             outport.send(mido.Message("note_on", note=note, velocity=color%128))
             color += 1
+    print(f"icr: {icr}, icc: {icc}, initial_color: {initial_color}")
+
+def quit_color_represent():
+    for note in range(11, 100):
+        outport.send(mido.Message('note_on', note=note, velocity=0))
+
+    print("\n退出")
 
 
 icr, icc = 0, 0
+initial_color = (icr * 8 + icc)%128
+color_represent(initial_color)
 running = True
 try:
     while running:
@@ -30,17 +39,18 @@ try:
                     icc += 1
                 elif msg.control == 94:
                     icc -= 1
+                elif msg.control == 19:
+                    quit_color_represent()
+                    running = False
+                    break
                 initial_color = icr * 8 + icc
                 if initial_color < 0:
                     initial_color += 128
-                print(f"icr: {icr}, icc: {icc}, initial_color: {initial_color}")
+                initial_color = initial_color % 128
                 color_represent(initial_color)
 
         
                     
         time.sleep(0.01)
 except KeyboardInterrupt:
-    for note in range(11, 100):
-        outport.send(mido.Message('note_on', note=note, velocity=0))
-
-    print("\n退出")
+    quit_color_represent()
