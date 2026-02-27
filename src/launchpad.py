@@ -1,6 +1,7 @@
 import time
 import os
 import importlib
+import inspect
 
 import mido
 import shader
@@ -38,9 +39,21 @@ class Pad():
     
     def get_plugins(self):
         plugins = {}
-        for plugin in os.listdir("plugins"):
-            path = os.path.join("plugins", plugin)
-            spec = importlib.util.spec_from_file_location(plugin, path)
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-            plugins[plugin] = mod.Plugin()
+        for file in os.listdir("plugins"):
+            if file.endswith(".py"):
+                path = os.path.join("plugins", file)
+
+                spec = importlib.util.spec_from_file_location(file, path)
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+            
+                contents = {}
+                for name, obj in inspect.getmembers(module):
+                    if not name.startswith("__") and (inspect.isclass(obj) or inspect.isfunction(obj)):
+                        contents[name] = obj
+                plugins[file] = contents
+
+        return plugins
+
+    def run(self):
+        pass

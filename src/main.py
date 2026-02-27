@@ -10,7 +10,8 @@ import shader
 if __name__ == '__main__':
     pad = launchpad.Pad()
     try:
-        pass
+        print(pad.plugins)
+        pad.plugins['padcolor.py']['regiseter']()
     except KeyboardInterrupt:
         pad.shader.clear()
         pad.shader.update()     
