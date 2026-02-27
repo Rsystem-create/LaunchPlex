@@ -12,7 +12,6 @@ def color_represent(initial_color):
             note = 1 + 10*row + col
             outport.send(mido.Message("note_on", note=note, velocity=color%128))
             color += 1
-    print(f"icr: {icr}, icc: {icc}, initial_color: {initial_color}")
 
 def quit_color_represent():
     for note in range(11, 100):
@@ -24,17 +23,18 @@ def quit_color_represent():
 icr, icc = 0, 0
 initial_color = (icr * 8 + icc)%128
 color_represent(initial_color)
+print(f"x: {icc%8}, y: {icr%16}, initial_color: {initial_color}")
 running = True
 try:
     while running:
         for msg in inport.iter_pending():  # 非阻塞
             if msg.type == 'control_change' and msg.value==0:
                 if msg.control == 91:
+                    icr += 1
+                elif msg.control == 92:
                     icr -= 1
                     if icr < 0:
-                        icr += 15
-                elif msg.control == 92:
-                    icr += 1
+                        icr += 16
                 elif msg.control == 93:
                     icc += 1
                 elif msg.control == 94:
@@ -48,6 +48,7 @@ try:
                     initial_color += 128
                 initial_color = initial_color % 128
                 color_represent(initial_color)
+                print(f"x: {icc%8}, y: {icr%16}, initial_color: {initial_color}")
 
         
                     
