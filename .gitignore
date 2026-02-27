@@ -1,2 +1,3 @@
 venv
-tempCodeRunnerFile.py
+src/tempCodeRunnerFile.py
+src/__pycache__

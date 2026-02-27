@@ -7,12 +7,12 @@ inport = mido.open_input('Launchpad Mini MK3:Launchpad Mini MK3 LPMiniMK3 MI 24:
 
 def color_represent(initial_color):
     color = initial_color
+    outport.send(mido.Message('control_change', control=99, value=color))
     for row in range(8, 0, -1):
         for col in range(0, 8):
             note = 1 + 10*row + col
             outport.send(mido.Message("note_on", note=note, velocity=color%128))
             color += 1
-
 def quit_color_represent():
     for note in range(11, 100):
         outport.send(mido.Message('note_on', note=note, velocity=0))
