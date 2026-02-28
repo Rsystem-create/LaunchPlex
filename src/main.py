@@ -1,20 +1,23 @@
 import time
 import os
+import sys
 import importlib
+sys.path.insert(0, os.path.dirname(__file__))
 
 import mido
 
-import launchpad
+import pad
 import shader
 
+
+
 if __name__ == '__main__':
-    pad = launchpad.Pad()
+    pad = pad.Pad()
     try:
-        print(pad.plugins)
-        pad.plugins['padcolor.py']['regiseter']()
+        pad.run()
     except KeyboardInterrupt:
         pad.shader.clear()
-        pad.shader.update()     
+        pad.shader.update()    
 
 
 
