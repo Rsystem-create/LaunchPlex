@@ -107,6 +107,8 @@ class PluginManager:
                     print(f"""Unknown Command: {command}, 
                           Usage: exit""")
                 break
+            else:
+                print(f"Unkown Command: {command}")
 
     def run(self):
         interface_thread = threading.Thread(target=self.interface)
