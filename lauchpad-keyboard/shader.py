@@ -1,0 +1,131 @@
+import mido
+import time
+
+NOTE_INITIAL = 81
+TOP_CONTROL_INITIAL = 91
+SIDE_CONTROL_INITIAL = 89
+WINDOW = 0
+
+class Shader:
+    def __init__(self, outport, shader_input_queue):
+        self.outport = outport
+        self.input_queue = shader_input_queue
+        
+        self.note_colors = [[0 for _ in range(8)] for _ in range(8)]
+        self.top_control_colors = [0 for _ in range(8)]
+        self.side_control_colors = [0 for _ in range(8)]
+        self.window_colors = 0
+    
+    # set color
+
+    def set_note_color(self, row, col, color:int=0):
+        self.note_colors[row][col] = color
+    
+    def set_control_color(self, index, if_top:bool = True, color:int=0):
+        if if_top:
+            self.top_control_colors[index] = color
+        else:
+            self.side_control_colors[index] = color
+        
+    def set_window_color(self, color:int=0):
+        self.window_colors = color
+
+    def set_color(self, row, col, index, target:str = "note", if_top:bool = True, color:int=0):
+        valid_target = ["note", "control", "window"]
+        if target not in valid_target:
+            print("Invalid target. Valid targets are: {valid_target}")
+            return
+        if target == "note":
+            self.set_note_color(row, col, color)
+        elif target == "control":
+            self.set_control_color(index, if_top, color)
+        elif target == "window":
+            self.set_window_color(color)
+    
+    # get color
+
+    def get_note_color(self, row, col):
+        return self.note_colors[row][col]
+    
+    def get_control_color(self, index, if_top:bool = True):
+        if if_top:
+            return self.top_control_colors[index]
+        else:
+            return self.side_control_colors[index]
+    
+    def get_window_color(self, color:int=0):
+        return self.window_colors
+    
+    def get_color(self, row, col, index, target:str = "note", if_top:bool = True):
+        valid_target = ["note", "control", "window"]
+        if target not in valid_target:
+            print("Invalid target. Valid targets are: {valid_target}")
+            return
+        if target == "note":
+            return self.get_note_color(row, col)
+        elif target == "control":
+            return self.get_control_color(index, if_top)
+        elif target == "window":
+            return self.get_window_color()
+    
+    # clear color
+
+    def clear_note_color(self, row, col):
+        self.note_colors[row][col] = 0
+    
+    def clear_control_color(self, index, if_top:bool = True):
+        if if_top:
+            self.top_control_colors[index] = 0
+        else:
+            self.side_control_colors[index] = 0
+        
+    def clear_window_color(self):
+        self.window_colors = 0
+    
+    def clear(self, row, col, index, target:str = "note", if_top:bool = True):
+        valid_target = ["note", "control", "window"]
+        if target not in valid_target:
+            print("Invalid target. Valid targets are: {valid_target}")
+            return
+        if target == "note":
+            self.clear_note_color(row, col)
+        elif target == "control":
+            self.clear_control_color(index, if_top)
+        elif target == "window":
+            self.clear_window_color()
+
+    def _render_note(self):
+        for row in range(8):
+            for col in range(8):
+                note = NOTE_INITIAL - row * 8 + col
+                self.outport.send(mido.Message('control_change', note=note, value=self.note_colors[row][col]))
+    
+    def _render_top_control(self):
+        for i in range(8):
+            self.outport.send(mido.Message('control_change', control=TOP_CONTROL_INITIAL + i, value=self.top_control_colors[i]))
+    
+    def _render_side_control(self):
+        for i in range(8):
+            self.outport.send(mido.Message('control_change', control=SIDE_CONTROL_INITIAL - i * 10, value=self.side_control_colors[i]))
+    
+    def _render_window(self):
+        self.outport.send(mido.Message('control_change', control=WINDOW, value=self.window_colors))
+    
+    def _render(self):
+        self._render_note()
+        self._render_top_control()
+        self._render_side_control()
+        self._render_window()
+    
+    def run(self):
+        while True:
+            image_dict = self.input_queue.get()
+            self.note_colors = image_dict["note"]
+            self.top_control_colors = image_dict["top_control"]
+            self.side_control_colors = image_dict["side_control"]
+            self.window_colors = image_dict["window"]
+            self._render()
+            time.sleep(0.01)
+
+            
+            
