@@ -31,6 +31,8 @@ class PluginManager:
 
         self.scan_plugins()
 
+        self.interface_code = ["scan", "list", "run <plugin_name>", "kill <plugin_name>", "clear", "exit"]
+
     def scan_plugins(self):
         self.plugins = []
         for file in os.listdir("plugins"):
@@ -55,8 +57,60 @@ class PluginManager:
             if plugin.name == plugin_name:
                 plugin.key_queue.put("exit")
                 self.loaded_plugins.remove(plugin)
+    
+    def interface(self):
+        while True:
+            command = input("[PluginManager] > ")
+            command_list = command.split()
+            if command_list[0] == "scan":
+                if len(command_list) != 1:
+                    print(f"""Unknown Command: {command}, 
+                            Usage: scan""")
+                    continue
+                self.scan_plugins()
+            elif command_list[0] == "list":
+                if len(command_list) != 1:
+                    print(f"""Unknown Command: {command}, 
+                            Usage: list""")
+                    continue
+                self.list_plugins()
+            elif command_list[0] == "run":
+                if len(command_list) != 2:
+                    print(f"""Unknown Command: {command}, 
+                            Usage: run <plugin_name>""")
+                    continue
+                if command_list[1] in self.loaded_plugins:
+                    print(f"Plugin {command_list[1]} is already running")
+                    continue
+                if command_list[1] not in self.plugins:
+                    print(f"Plugin {command_list[1]} does not exist")
+                    continue
+                self.run_plugin(command_list[1])
+                    
+            elif command_list[0] == "kill":
+                if len(command_list) != 2:
+                    print(f"""Unknown Command: {command}, 
+                          Usage: kill <plugin_name>""")
+                    continue
+                if command_list[1] not in self.loaded_plugins:
+                    print(f"Plugin {command_list[1]} is not running")
+                    continue
+                self.kill_plugin(command_list[1])
+            elif command_list[0] == "clear":
+                if len(command_list) != 1:
+                    print(f"""Unknown Command: {command}, 
+                          Usage: clear""")
+                    continue
+                os.system("clear")
+            elif command_list[0] == "exit":
+                if len(command_list) != 1:
+                    print(f"""Unknown Command: {command}, 
+                          Usage: exit""")
+                break
 
     def run(self):
+        interface_thread = threading.Thread(target=self.interface)
+        interface_thread.start()
         while True:
             while not self.key_queue.empty():
                 try:
