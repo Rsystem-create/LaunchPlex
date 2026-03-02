@@ -29,7 +29,7 @@ class Shader:
     def set_window_color(self, color:int=0):
         self.window_colors = color
 
-    def set_color(self, row, col, index, target:str = "note", if_top:bool = True, color:int=0):
+    def set_color(self, row=0, col=0, index=0, target:str = "note", if_top:bool = True, color:int=0):
         valid_target = ["note", "control", "window"]
         if target not in valid_target:
             print("Invalid target. Valid targets are: {valid_target}")

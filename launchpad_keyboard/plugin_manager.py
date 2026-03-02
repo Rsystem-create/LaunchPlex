@@ -122,21 +122,13 @@ class PluginManager:
         interface_thread = threading.Thread(target=self.interface)
         interface_thread.start()
         while True:
-            
+
             # send key messages to running plugins
             while not self.key_queue.empty():
                 try:
                     key_msg = self.key_queue.get()
                     for plugin in self.loaded_plugins:
                         plugin.key_queue.put(key_msg)
-                except queue.Empty:
-                    pass
-
-            # recieve output messages from running plugins
-            for plugin in self.loaded_plugins:
-                try:
-                    output_msg = plugin.output_queue.get(timeout=0.1)
-                    print(output_msg)
                 except queue.Empty:
                     pass
 

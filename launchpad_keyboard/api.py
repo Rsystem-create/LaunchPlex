@@ -10,4 +10,5 @@ class LaunchpadKeyboard:
 
     def update(self):
         self.output_queue.put(copy.deepcopy(self.shader))
+        print(self.shader.note_colors)
     
