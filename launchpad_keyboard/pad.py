@@ -17,11 +17,9 @@ class Pad:
         self.key_queue = queue.Queue()
         self.shader_input_queue = queue.Queue()
 
-        self.shader = shader.Shader(self.outport, self.shader_input_queue)
+        self.render = shader.Render(self.outport, self.shader_input_queue)
         self.key_monitor = key_monitor.KeyMonitor(self.inport, self.key_queue)
         self.plugin_manager = plugin_manager.PluginManager(self.key_queue, self.shader_input_queue)
-
-
     
     def get_inport(self):
         keywords = ['Launchpad', 'Mini', 'MK3', 'MI']
@@ -49,7 +47,7 @@ class Pad:
 
     def run(self):
         key_monitor_thread = threading.Thread(target=self.key_monitor.run)
-        shader_thread = threading.Thread(target=self.shader.run)
+        shader_thread = threading.Thread(target=self.render.run)
         plugin_manager_thread = threading.Thread(target=self.plugin_manager.run)
 
         key_monitor_thread.start()

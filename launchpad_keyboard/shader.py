@@ -6,16 +6,15 @@ TOP_CONTROL_INITIAL = 91
 SIDE_CONTROL_INITIAL = 89
 WINDOW = 0
 
+
+
 class Shader:
-    def __init__(self, outport, shader_input_queue):
-        self.outport = outport
-        self.input_queue = shader_input_queue
-        
+    def __init__(self):      
         self.note_colors = [[0 for _ in range(8)] for _ in range(8)]
         self.top_control_colors = [0 for _ in range(8)]
         self.side_control_colors = [0 for _ in range(8)]
         self.window_colors = 0
-    
+      
     # set color
 
     def set_note_color(self, row, col, color:int=0):
@@ -93,23 +92,35 @@ class Shader:
             self.clear_control_color(index, if_top)
         elif target == "window":
             self.clear_window_color()
+    
 
+
+class Render:
+    def __init__(self, outport, shader_input_queue):
+        self.outport = outport
+        self.shader_input_queue = shader_input_queue
+        self.shader = Shader()
+    
     def _render_note(self):
+        note_colors = self.shader.note_colors
         for row in range(8):
             for col in range(8):
                 note = NOTE_INITIAL - row * 8 + col
-                self.outport.send(mido.Message('control_change', note=note, value=self.note_colors[row][col]))
+                self.outport.send(mido.Message('note_on', note=note, velocity=note_colors[row][col]))
     
-    def _render_top_control(self):
+    def _render_top_control(self):  
+        top_control_colors = self.shader.top_control_colors
         for i in range(8):
-            self.outport.send(mido.Message('control_change', control=TOP_CONTROL_INITIAL + i, value=self.top_control_colors[i]))
+            self.outport.send(mido.Message('control_change', control=TOP_CONTROL_INITIAL + i, value=top_control_colors[i]))
     
     def _render_side_control(self):
+        side_control_colors = self.shader.side_control_colors
         for i in range(8):
-            self.outport.send(mido.Message('control_change', control=SIDE_CONTROL_INITIAL - i * 10, value=self.side_control_colors[i]))
+            self.outport.send(mido.Message('control_change', control=SIDE_CONTROL_INITIAL - i * 10, value=side_control_colors[i]))
     
     def _render_window(self):
-        self.outport.send(mido.Message('control_change', control=WINDOW, value=self.window_colors))
+        window_colors = self.shader.window_colors
+        self.outport.send(mido.Message('control_change', control=WINDOW, value=window_colors))
     
     def _render(self):
         self._render_note()
@@ -119,13 +130,9 @@ class Shader:
     
     def run(self):
         while True:
-            image_dict = self.input_queue.get()
-            self.note_colors = image_dict["note"]
-            self.top_control_colors = image_dict["top_control"]
-            self.side_control_colors = image_dict["side_control"]
-            self.window_colors = image_dict["window"]
+            while not self.shader_input_queue.empty():
+                self.shader = self.shader_input_queue.get()
             self._render()
             time.sleep(0.01)
 
-            
             
