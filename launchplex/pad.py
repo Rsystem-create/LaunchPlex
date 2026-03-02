@@ -13,6 +13,7 @@ class Pad:
     def __init__(self):
         self.inport = self.get_inport()
         self.outport = self.get_outport()
+        print(self.inport)
 
         self.key_queue = queue.Queue()
         self.shader_input_queue = queue.Queue()
@@ -53,7 +54,7 @@ class Pad:
         key_monitor_thread.start()
         shader_thread.start()
         plugin_manager_thread.start()
-
+        
         while True:
             time.sleep(0.1)
 

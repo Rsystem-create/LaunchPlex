@@ -3,6 +3,8 @@ import queue
 import importlib
 import os
 import sys
+import time
+
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
 class Plugin:
@@ -32,7 +34,7 @@ class PluginManager:
         self.plugins = []
         self.loaded_plugins = []
         self.key_queue = key_queue
-        self.plugin_output_queue = output_queue
+        self.finnal_output_queue = output_queue
 
         self.scan_plugins()
 
@@ -54,11 +56,12 @@ class PluginManager:
     def run_plugin(self, plugin_name:str):
         plugin = Plugin(plugin_name)
         plugin.key_queue = queue.Queue()
-        plugin.output_queue = self.plugin_output_queue
-        self.loaded_plugins.append(plugin)
+        plugin.output_queue = queue.Queue()
 
         t = threading.Thread(target=plugin.run)
         t.start()
+
+        self.loaded_plugins.insert(0, plugin)
     
     def kill_plugin(self, plugin_name:str):
         for plugin in self.loaded_plugins:
@@ -66,10 +69,21 @@ class PluginManager:
                 plugin.key_queue.put("exit")
                 self.loaded_plugins.remove(plugin)
     
+    def switch_to_plugin(self, plugin_name:str):
+        for plugin in self.loaded_plugins:
+            if plugin.name == plugin_name:
+                self.loaded_plugins.remove(plugin)
+                self.loaded_plugins.insert(0, plugin)
+
+
+
     def interface(self):
         while True:
             command = input("[PluginManager] > ")
             command_list = command.split()
+            if not command_list:
+                print(f"""Unknown Command: {command}""")
+                continue
             if command_list[0] == "scan":
                 if len(command_list) != 1:
                     print(f"""Unknown Command: {command}, 
@@ -100,10 +114,28 @@ class PluginManager:
                     print(f"""Unknown Command: {command}, 
                           Usage: kill <plugin_name>""")
                     continue
-                if command_list[1] not in self.loaded_plugins:
-                    print(f"Plugin {command_list[1]} is not running")
+                ifExist = False
+                for plugin in self.loaded_plugins:
+                    if plugin.name == command_list[1]:
+                        self.loaded_plugins.remove(plugin)
+                        ifExist = True
+                if not ifExist:
+                    print(f"Plugin {command_list[1]} not found")
+            
+            elif command_list[0] == "switch_to":
+                if len(command_list) != 2:
+                    print(f"""Unknown Command: {command}, 
+                          Usage: switch_to <plugin_name>""")
                     continue
-                self.kill_plugin(command_list[1])
+                ifExist = False
+                for plugin in self.loaded_plugins:
+                    if plugin.name == command_list[1]:
+                        self.loaded_plugins.remove(plugin)
+                        self.loaded_plugins.insert(0, plugin)
+                        ifExist = True
+                if not ifExist:
+                    print(f"Plugin {command_list[1]} not found")
+                    
             elif command_list[0] == "clear":
                 if len(command_list) != 1:
                     print(f"""Unknown Command: {command}, 
@@ -127,10 +159,19 @@ class PluginManager:
             while not self.key_queue.empty():
                 try:
                     key_msg = self.key_queue.get()
-                    for plugin in self.loaded_plugins:
-                        plugin.key_queue.put(key_msg)
+                    if self.loaded_plugins:
+                        self.loaded_plugins[0].key_queue.put(key_msg)
                 except queue.Empty:
                     pass
+            
+            if self.loaded_plugins:
+                shader_input = list(self.loaded_plugins[0].output_queue.queue)
+                if shader_input:
+                    self.finnal_output_queue.put(shader_input[-1]) 
+            time.sleep(0.1)
+
+
+
 
 if __name__ == "__main__":
     q1 = queue.Queue()

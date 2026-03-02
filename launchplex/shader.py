@@ -105,7 +105,7 @@ class Render:
         note_colors = self.shader.note_colors
         for row in range(8):
             for col in range(8):
-                note = NOTE_INITIAL - row * 8 + col
+                note = NOTE_INITIAL - row * 10 + col
                 self.outport.send(mido.Message('note_on', note=note, velocity=note_colors[row][col]))
     
     def _render_top_control(self):  
@@ -133,6 +133,6 @@ class Render:
             while not self.shader_input_queue.empty():
                 self.shader = self.shader_input_queue.get()
             self._render()
-            time.sleep(0.01)
+            time.sleep(0.1)
 
             

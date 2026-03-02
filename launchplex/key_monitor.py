@@ -1,6 +1,7 @@
 import mido
 import queue
 import threading
+import time
 
 class KeyMonitor:
     def __init__(self, inport, key_queue:queue.Queue):
@@ -21,6 +22,7 @@ class KeyMonitor:
         try:
             while True:
                 self.key_monitoring()
+                time.sleep(0.01)
         except KeyboardInterrupt:
             print("KeyboardInterrupt -> Exiting")
 
