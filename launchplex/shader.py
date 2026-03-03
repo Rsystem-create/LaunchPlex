@@ -93,6 +93,16 @@ class Shader:
         elif target == "window":
             self.clear_window_color()
     
+    # graphics
+
+    def draw_rect(self, pos1:tuple[int, int], pos2:tuple[int, int], color:int=0):
+        row1, col1 = pos1
+        row2, col2 = pos2
+        for row in range(row1, row2+1):
+            for col in range(col1, col2+1):
+                self.set_note_color(row, col, color)
+
+    
 
 
 class Render:
