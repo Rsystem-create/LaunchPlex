@@ -6,7 +6,7 @@ import mido
 import shader
 import time
 import plugin_manager
-import key_monitor
+import launchplex.key as key
 
 
 class Pad:
@@ -19,7 +19,7 @@ class Pad:
         self.shader_input_queue = queue.Queue()
 
         self.render = shader.Render(self.outport, self.shader_input_queue)
-        self.key_monitor = key_monitor.KeyMonitor(self.inport, self.key_queue)
+        self.key_monitor = key.KeyMonitor(self.inport, self.key_queue)
         self.plugin_manager = plugin_manager.PluginManager(self.key_queue, self.shader_input_queue)
     
     def get_inport(self):

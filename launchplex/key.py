@@ -3,6 +3,16 @@ import queue
 import threading
 import time
 
+class KeyboardLayout:
+    def __init__(self):
+        self.K_up, self.K_down, self.K_left, self.K_right= 91, 92, 93, 94
+        self.directions = [self.K_up, self.K_down, self.K_left, self.K_right]
+        self.window = 99
+        self.tabs = [tab*10 + 29 for tab in range(7)]
+        self.home = 19
+        self.notes = [[row*10 + col + 11 for col in range(8)] for row in range(8)]
+
+
 class KeyMonitor:
     def __init__(self, inport, key_queue:queue.Queue):
         self.key_queue = key_queue
