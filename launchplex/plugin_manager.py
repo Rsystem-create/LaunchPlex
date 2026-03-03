@@ -12,12 +12,13 @@ from shader import Shader
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
 class Plugin:
-    def __init__ (self, name, permission):
+    def __init__ (self, name):
         self.name = name
-        self.permission = permission
+        self.permission = None
         self.key_queue = None
         self.output_queue = None
-        self.module = self.load()
+        self.state = "stop"
+        self.module = None
         
     
     def load(self):
@@ -25,6 +26,7 @@ class Plugin:
         return module
 
     def run(self, manager=None):
+        self.module = self.load()
         context = {
             "key_queue": self.key_queue,
             "output_queue": self.output_queue,
@@ -32,6 +34,8 @@ class Plugin:
             "manager":manager
         }
         self.module.main(context)
+        self.state = "running"
+
         
 
         
@@ -57,28 +61,43 @@ class PluginManager:
     def scan_plugins(self):
         self.plugins = []
         for file in os.listdir("plugins"):
-            self.plugins.append(file)
+            plugin = Plugin(file)
+            self.plugins.append(plugin)
             
     def list_plugins(self):
         print("Available plugins:")
         for plugin in self.plugins:
-            print(f"- {plugin}")
+            print(f"- {plugin.name}")
         print("Loaded plugins:")
         for plugin in self.loaded_plugins:
             print(f"- {plugin.name}")
         
     def run_plugin(self, plugin_name:str):
 
-        # plugin basic settings
-        plugin = Plugin(plugin_name, None)
+        # find plugin
+        plugin = None
+        for plugin in self.plugins:
+            if plugin.name == plugin_name:
+                if plugin.state == "running":
+                    print(f"Plugin {plugin_name} is already running")
+                    return
+                break
+        else:
+            print(f"Plugin {plugin_name} does not exist")
+            return
+        
+        # plugin queue settings
         plugin.key_queue = queue.Queue()
         plugin.output_queue = queue.Queue()
         
-        # plugin permisson set
+        # plugin permisson settings
         manager = None 
         if plugin_name in self.admin:
             plugin.permission = "admin"
             manager = self
+        else:
+            # in case of plugin who used to be "admin" , we need to reset it "user" here.
+            plugin.permission = "user"  
 
         t = threading.Thread(target=plugin.run, args=(manager,))
         t.start()
@@ -89,6 +108,7 @@ class PluginManager:
         for plugin in self.loaded_plugins:
             if plugin.name == plugin_name:
                 plugin.key_queue.put("exit")
+                plugin.state = "stop"
                 self.loaded_plugins.remove(plugin)
     
     def switch_to_plugin(self, plugin_name:str):
