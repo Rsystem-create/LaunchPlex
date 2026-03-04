@@ -8,6 +8,7 @@ import json
 
 from key import KeyboardLayout
 from shader import Shader
+from message import Message
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
@@ -28,25 +29,26 @@ class Plugin:
     def run(self, manager=None):
         self.module = self.load()
         context = {
-            "key_queue": self.key_queue,
-            "output_queue": self.output_queue,
-            "permisson":self.permission,
-            "manager":manager
+            "input": self.key_queue,
+            "output": self.output_queue,
+            "permisson": self.permission,
+            "manager": manager
         }
         self.module.main(context)
-        self.state = "running"
 
         
 
         
 
 class PluginManager:
-    def __init__(self, key_queue:queue.Queue, output_queue:queue.Queue):
+    def __init__(self, key_queue:queue.Queue, output_queue:queue.Queue, log_queue:queue.Queue):
         self.plugins = []
         self.loaded_plugins = []
         self.key_queue = key_queue
         self.finnal_output_queue = output_queue
+        self.log_queue = log_queue
         self.keys = KeyboardLayout()
+        self.frame = Shader()
         
         with open("config/permission/admin.txt", "r") as admin:
             self.admin = json.load(admin)
@@ -73,7 +75,6 @@ class PluginManager:
             print(f"- {plugin.name}")
         
     def run_plugin(self, plugin_name:str):
-
         # find plugin
         plugin = None
         for plugin in self.plugins:
@@ -97,12 +98,14 @@ class PluginManager:
             manager = self
         else:
             # in case of plugin who used to be "admin" , we need to reset it "user" here.
-            plugin.permission = "user"  
+            plugin.permission = "user" 
 
+        plugin.state = "running"
         t = threading.Thread(target=plugin.run, args=(manager,))
         t.start()
 
         self.loaded_plugins.insert(0, plugin)
+        self.log_queue.put({"run_plugin": plugin_name})
     
     def kill_plugin(self, plugin_name:str):
         for plugin in self.loaded_plugins:
@@ -110,12 +113,14 @@ class PluginManager:
                 plugin.key_queue.put("exit")
                 plugin.state = "stop"
                 self.loaded_plugins.remove(plugin)
+                self.log_queue.put({"kill_plugin": plugin_name})
     
     def switch_to_plugin(self, plugin_name:str):
         for plugin in self.loaded_plugins:
             if plugin.name == plugin_name:
                 self.loaded_plugins.remove(plugin)
                 self.loaded_plugins.insert(0, plugin)
+        self.log_queue.put({"switch_to_plugin": plugin_name})
 
     def interface(self):
         while True:
@@ -229,7 +234,8 @@ class PluginManager:
             else:
                 print(f"Unknown Command: {command}")
 
-    def process_key_msg(self):
+    def send_msg_to_plugins(self):
+        msg = Message()
         while not self.key_queue.empty():
                 try:
                     key_msg = self.key_queue.get()
@@ -289,7 +295,7 @@ class PluginManager:
         while True:
 
             # send key messages to running plugins
-            self.process_key_msg()
+            self.send_msg_to_plugins()
             self.get_plugin_output()
             time.sleep(0.1)
 

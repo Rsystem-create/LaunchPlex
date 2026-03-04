@@ -3,14 +3,17 @@ import time
 
 def main(ctx):
     pad = lpx.LaunchpadKeyboard(context=ctx)
-    
-    plugin_number = 0
+    plugin_num = 0
     for plugin in pad.manager.plugins:
-        if plugin_number == 16:
+        if plugin_num >= 16:
             break
-        pad.shader.draw_rect((plugin_number//4, plugin_number%4), (plugin_number//4+1, plugin_number%4+1), 5)
-        pad.shader.clear_note_color(plugin_number//4+1, plugin_number%4+1)
-        plugin_number += 1
+        pos = plugin_num*2
+        pad.shader.draw_rect((pos//8, pos%8), (pos//8+1, pos%8+1), 5)
+        pad.shader.clear_note_color(pos//8+1, pos%8+1)
+        print(plugin.name, plugin.state)
+        if plugin.state == "running":
+            pad.shader.set_note_color(pos//8+1, pos%8+1, 21)
+        plugin_num += 1
     
     while True:
         pad.update()

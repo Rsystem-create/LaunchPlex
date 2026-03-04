@@ -17,10 +17,11 @@ class Pad:
 
         self.key_queue = queue.Queue()
         self.shader_input_queue = queue.Queue()
+        self.log_queue = queue.Queue()
 
         self.render = shader.Render(self.outport, self.shader_input_queue)
         self.key_monitor = key.KeyMonitor(self.inport, self.key_queue)
-        self.plugin_manager = plugin_manager.PluginManager(self.key_queue, self.shader_input_queue)
+        self.plugin_manager = plugin_manager.PluginManager(self.key_queue, self.shader_input_queue, self.log_queue)
     
     def get_inport(self):
         keywords = ['Launchpad', 'Mini', 'MK3', 'MI']
