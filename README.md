@@ -1,1 +1,64 @@
 # LaunchPlex
+
+
+## 简介
+![launchplex](icon.png)
+
+LaunchPlex(Launchpad Platform for Light EXecution)是一个基于Python开发的， 面向Launchpad Mini MK3的插件化运行时平台。
+
+## 支持设备
+- Launchpad Mini MK3
+
+## 项目结构
+```bash
+  launchplex
+    ├─config
+    │  ├─permission
+    │  │      admin.txt
+    │  │
+    │  └─start
+    │          auto_start.txt
+    ├─launchplex
+    │      api.py
+    │      key.py
+    │      main.py
+    │      message.py
+    │      pad.py
+    │      plugin_manager.py
+    │      shader.py
+    │      __init__.py
+    └─plugins
+        └─PluginManager
+                main.py
+                __init__.py
+```
+## 快速开始
+1. 安装Python3.7
+2. 克隆本仓库
+3. 安装依赖 `mido` `python-rtmidi`
+4. 接入LaunchPad Mini MK3设备
+5. 运行 `python launchplex/main.py`
+
+## 插件开发
+1. 在plugins目录下创建一个文件夹，文件夹名称即为插件名称。
+2. 在插件目录下创建一个main.py文件，并编写插件逻辑。
+3. 在插件目录下创建一个__init__.py文件，并编写插件信息。
+4. 据需求添加插件权限 `echo "插件名称" >> launchplex/config/permission/admin.txt`（一般插件无需添加）
+5. 运行 `python launchplex/main.py`
+
+例如编写一个依次点亮所有案件的插件
+  ```bash
+  cd plugins
+  mkdir light_all
+  vim light_all/main.py
+  ```
+  ```python
+  # main.py
+  import launchplex as lpx # 引入launchplex模块
+
+  # 插件运行时执行的函数，以main命名, 参数context为运行时上下文
+  def main(context):
+    pad = lpx.LaunchPad 
+   ```
+
+
