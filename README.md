@@ -48,19 +48,31 @@ LaunchPlex(Launchpad Platform for Light EXecution)是一个基于Python开发的
 
 例如编写一个依次点亮所有案件的插件
   ```bash
-  cd plugins
-  mkdir light_all
-  vim light_all/main.py
+    plugins
+      └─light_all   # 假设插件名称为light_all
+          main.py
+          __init__.py
   ```
   ```python
   # main.py
-  import launchplex as lpx # 引入launchplex模块
+  import launchplex as lpx
+  import time
 
-  # 插件运行时执行的函数，以main命名, 参数context为运行时上下文
-  def main(context):
-    pad = lpx.LaunchPad 
-   ```
+  def main(ctx):
+      a = lpx.LaunchpadKeyboard(context=ctx)
+      a.shader.set_control_color(1, False, 5)
+      while True:
+          for i in range(8):
+              for j in range(8):
+                  a.shader.set_color(row = i, col = j, color = i * 8 + j)
+                  a.update()
+                  time.sleep(0.1)
+  ```
 
+  ```python
+  # __init__.py
+  from .main import *
+  ```
 ## 反馈
 https://gitee.com/R_system/launchplex
 

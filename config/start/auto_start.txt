@@ -1,1 +1,1 @@
-["PluginManager"]
+["PluginManager", "light_all]
