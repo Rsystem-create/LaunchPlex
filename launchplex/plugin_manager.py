@@ -17,8 +17,8 @@ class Plugin:
     def __init__ (self, name):
         self.name = name
         self.permission = None
-        self.key_queue = None
-        self.output_queue = None
+        self.input = None
+        self.output = None
         self.state = "stop"
         self.module = None
         
@@ -30,8 +30,8 @@ class Plugin:
     def run(self, manager=None):
         self.module = self.load()
         context = {
-            "input": self.key_queue,
-            "output": self.output_queue,
+            "input": self.input,
+            "output": self.output,
             "permisson": self.permission,
             "manager": manager
         }
@@ -89,8 +89,8 @@ class PluginManager:
             return
         
         # plugin queue settings
-        plugin.key_queue = queue.Queue()
-        plugin.output_queue = queue.Queue()
+        plugin.input = queue.Queue()
+        plugin.output = queue.Queue()
         
         # plugin permisson settings
         manager = None 
@@ -243,28 +243,29 @@ class PluginManager:
                 # first layer plugin gets all notes and directions
                 if key_msg.type == "note_on":
                     if self.loaded_plugins:
-                        self.loaded_plugins[0].key_queue.put(Message(type="key", data={"type": "note", "value": key_msg.note, "velocity": key_msg.velocity}))
+                        self.loaded_plugins[0].input.put(Message(type="key", data={"type": "note", "value": key_msg.note, "velocity": key_msg.velocity}))
                 elif key_msg.control in self.keys.directions:
                     if self.loaded_plugins:
-                        self.loaded_plugins[0].key_queue.put(Message(type="key", data={"type": "control", "value": key_msg.control, "velocity": key_msg.value}))
+                        self.loaded_plugins[0].input.put(Message(type="key", data={"type": "control", "value": key_msg.control, "velocity": key_msg.value}))
 
                 # admin plugin gets all other control messages
                 elif key_msg.control in self.keys.tabs or key_msg.control == self.keys.home:
                     for plugin in self.loaded_plugins:
                         if plugin.permission == "admin":
-                            plugin.key_queue.put(Message(type="key", data={"type": "control", "value": key_msg.control, "velocity": key_msg.value}))
-    
+                            plugin.input.put(Message(type="key", data={"type": "control", "value": key_msg.control, "velocity": key_msg.value}))
+            time.sleep(0.1)
+
     def process_frame_msg(self):
         while True:
             if self.loaded_plugins:
                 # get admin plugin output (this will get output of the first admin, then desert else admin output)
-                admin_output = Frame()
+                admin_output = Message(type="frame", data=Frame())
                 for plugin in self.loaded_plugins:
                     if plugin.permission == "admin":
-                        if plugin.output_queue.empty():
+                        if plugin.output.empty():
                             continue
-                        while not plugin.output_queue.empty():
-                            admin_output = plugin.output_queue.get()
+                        while not plugin.output.empty():
+                            admin_output = plugin.output.get()
                         if admin_output:
                             break
             
@@ -273,24 +274,25 @@ class PluginManager:
                 if self.loaded_plugins[0].permission == "admin":
                     plugin_output = admin_output
                 else:
-                    while not self.loaded_plugins[0].output_queue.empty():
-                        plugin_output = self.loaded_plugins[0].output_queue.get()
+                    while not self.loaded_plugins[0].output.empty():
+                        plugin_output = self.loaded_plugins[0].output.get()
             
                 # desert left shader_output
                 for plugin in self.loaded_plugins:
-                    while not plugin.output_queue.empty():
-                        _ = plugin.output_queue.get()
+                    while not plugin.output.empty():
+                        _ = plugin.output.get()
             
                 # send final output to shader
                 if plugin_output:
-                    final_output = plugin_output
-                    final_output.side_control_colors = admin_output.side_control_colors
+                    final_output = plugin_output.data
+                    final_output.side_control_colors = admin_output.data.side_control_colors
                     self.finnal_output_queue.put(final_output)
 
                     # send admin output to admin plugins
                     for plugin in self.loaded_plugins:
                         if plugin.permission == "admin":
-                            plugin.output_queue.put(final_output)
+                            plugin.input.put(Message(type="frame", data=admin_output))
+            time.sleep(0.1)
     
     def process_log_msg(self):
         current_time = datetime.now().strftime("%Y-%m-%d")
@@ -302,10 +304,11 @@ class PluginManager:
                     # send log messages to admin plugins
                     for plugin in self.loaded_plugins:
                         if plugin.permission == "admin":
-                            plugin.output_queue.put(Message(type="log", data=log_msg))
+                            plugin.input.put(Message(type="log", data=log_msg))
 
                     # write log messages to file
                     log_file.write(f"{log_msg}\n")
+                time.sleep(0.1)
 
     def _startup(self):
         for plugin in self.startup:

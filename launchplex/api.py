@@ -1,6 +1,7 @@
 import copy
 
 from shader import Shader
+from message import Message
 
 class LaunchpadKeyboard:
     def __init__ (self, context):
@@ -11,6 +12,6 @@ class LaunchpadKeyboard:
         self.message = None
 
     def update(self):
-        self.output.put(copy.deepcopy(self.shader))
+        self.output.put(Message(type="frame", data=copy.deepcopy(self.shader.frame)))
 
     

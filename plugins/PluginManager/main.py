@@ -14,8 +14,8 @@ def main(ctx):
         if plugin.state == "running":
             pad.shader.set_note_color(pos//8+1, pos%8+1, 21)
         plugin_num += 1
-    
+    pad.update()
     while True:
-        pad.update()
-        for msg in pad.input.get():
+        while not pad.input.empty():
+            msg = pad.input.get()
             print(msg)
