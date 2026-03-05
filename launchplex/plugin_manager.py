@@ -111,7 +111,7 @@ class PluginManager:
     def kill_plugin(self, plugin_name:str):
         for plugin in self.loaded_plugins:
             if plugin.name == plugin_name:
-                plugin.key_queue.put("exit")
+                # plugin.key_queue.put("exit")
                 plugin.state = "stop"
                 self.loaded_plugins.remove(plugin)
                 self.log_queue.put({"kill_plugin": plugin_name})
@@ -243,16 +243,20 @@ class PluginManager:
                 # first layer plugin gets all notes and directions
                 if key_msg.type == "note_on":
                     if self.loaded_plugins:
-                        self.loaded_plugins[0].input.put(Message(type="key", data={"type": "note", "value": key_msg.note, "velocity": key_msg.velocity}))
+                        row = 8 - key_msg.note // 10
+                        col = key_msg.note % 10 - 1
+                        self.loaded_plugins[0].input.put(Message(type="key", data={"type": "note", "value": (row, col), "velocity": key_msg.velocity}))
                 elif key_msg.control in self.keys.directions:
                     if self.loaded_plugins:
-                        self.loaded_plugins[0].input.put(Message(type="key", data={"type": "control", "value": key_msg.control, "velocity": key_msg.value}))
+                        index = key_msg.control % 10 - 1
+                        self.loaded_plugins[0].input.put(Message(type="key", data={"type": "control", "value": index, "velocity": key_msg.value}))
 
                 # admin plugin gets all other control messages
                 elif key_msg.control in self.keys.tabs or key_msg.control == self.keys.home:
                     for plugin in self.loaded_plugins:
                         if plugin.permission == "admin":
-                            plugin.input.put(Message(type="key", data={"type": "control", "value": key_msg.control, "velocity": key_msg.value}))
+                            index = (SIDE_CONTROL_INITIAL - key_msg.control) % 10
+                            plugin.input.put(Message(type="key", data={"type": "control", "value": index, "velocity": key_msg.value}))
             time.sleep(0.1)
 
     def process_frame_msg(self):
@@ -270,7 +274,7 @@ class PluginManager:
                             break
             
                 # pick out the output of the top layer plugin
-                plugin_output = None
+                plugin_output = Message(type="frame", data=None)
                 if self.loaded_plugins[0].permission == "admin":
                     plugin_output = admin_output
                 else:
@@ -283,9 +287,9 @@ class PluginManager:
                         _ = plugin.output.get()
             
                 # send final output to shader
-                if plugin_output.data:
+                if plugin_output.data and admin_output.data:
                     final_output = plugin_output.data
-                    final_output.side_control_colors = admin_output.data.side_control_colors
+                    final_output.side_control = admin_output.data.side_control
                     self.finnal_output_queue.put(final_output)
 
                     # send admin output to admin plugins

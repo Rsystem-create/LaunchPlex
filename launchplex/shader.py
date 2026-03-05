@@ -8,10 +8,10 @@ WINDOW = 0
 
 class Frame:
     def __init__(self):
-        self.note_colors = [[0 for _ in range(8)] for _ in range(8)]
-        self.top_control_colors = [0 for _ in range(8)]
-        self.side_control_colors = [0 for _ in range(8)]
-        self.window_colors = 0
+        self.note = [[0 for _ in range(8)] for _ in range(8)]
+        self.top_control = [0 for _ in range(8)]
+        self.side_control = [0 for _ in range(8)]
+        self.window = 0
 
 class Shader:
     def __init__(self):      
@@ -20,16 +20,16 @@ class Shader:
     # set color
 
     def set_note_color(self, row, col, color:int=0):
-        self.frame.note_colors[row][col] = color
+        self.frame.note[row][col] = color
     
     def set_control_color(self, index, if_top:bool = True, color:int=0):
         if if_top:
-            self.frame.top_control_colors[index] = color
+            self.frame.top_control[index] = color
         else:
-            self.frame.side_control_colors[index] = color
+            self.frame.side_control[index] = color
         
     def set_window_color(self, color:int=0):
-        self.frame.window_colors = color
+        self.frame.window = color
 
     def set_color(self, row=0, col=0, index=0, target:str = "note", if_top:bool = True, color:int=0):
         valid_target = ["note", "control", "window"]
@@ -46,16 +46,16 @@ class Shader:
     # get color
 
     def get_note_color(self, row, col):
-        return self.frame.note_colors[row][col]
+        return self.frame.note[row][col]
     
     def get_control_color(self, index, if_top:bool = True):
         if if_top:
-            return self.frame.top_control_colors[index]
+            return self.frame.top_control[index]
         else:
-            return self.frame.side_control_colors[index]
+            return self.frame.side_control[index]
     
     def get_window_color(self, color:int=0):
-        return self.frame.window_colors
+        return self.frame.window
     
     def get_color(self, row, col, index, target:str = "note", if_top:bool = True):
         valid_target = ["note", "control", "window"]
@@ -72,19 +72,19 @@ class Shader:
     # clear color
 
     def clear_note_color(self, row, col):
-        self.frame.note_colors[row][col] = 0
+        self.frame.note[row][col] = 0
     
     def clear_control_color(self, index, if_top:bool = True):
         if if_top:
-            self.frame.top_control_colors[index] = 0
+            self.frame.top_control[index] = 0
         else:
-            self.frame.side_control_colors[index] = 0
+            self.frame.side_control[index] = 0
         
     def clear_window_color(self):
-        self.frame.window_colors = 0
+        self.frame.window = 0
     
-    def clear(self, row, col, index, target:str = "note", if_top:bool = True):
-        valid_target = ["note", "control", "window"]
+    def clear(self, row=0, col=0, index=0, target:str = "note", if_top:bool = True):
+        valid_target = ["note", "control", "window", "all"]
         if target not in valid_target:
             print("Invalid target. Valid targets are: {valid_target}")
             return
@@ -94,7 +94,9 @@ class Shader:
             self.clear_control_color(index, if_top)
         elif target == "window":
             self.clear_window_color()
-    
+        elif target == "all":
+            self.frame = Frame()
+
     # graphics
 
     def draw_rect(self, pos1:tuple[int, int], pos2:tuple[int, int], color:int=0):
@@ -114,24 +116,24 @@ class Render:
         self.frame = Frame()
     
     def _render_note(self):
-        note_colors = self.frame.note_colors
+        note_colors = self.frame.note
         for row in range(8):
             for col in range(8):
                 note = NOTE_INITIAL - row * 10 + col
                 self.outport.send(mido.Message('note_on', note=note, velocity=note_colors[row][col]))
     
     def _render_top_control(self):  
-        top_control_colors = self.frame.top_control_colors
+        top_control_colors = self.frame.top_control
         for i in range(8):
             self.outport.send(mido.Message('control_change', control=TOP_CONTROL_INITIAL + i, value=top_control_colors[i]))
     
     def _render_side_control(self):
-        side_control_colors = self.frame.side_control_colors
+        side_control_colors = self.frame.side_control
         for i in range(8):
             self.outport.send(mido.Message('control_change', control=SIDE_CONTROL_INITIAL - i * 10, value=side_control_colors[i]))
     
     def _render_window(self):
-        window_colors = self.frame.window_colors
+        window_colors = self.frame.window
         self.outport.send(mido.Message('control_change', control=WINDOW, value=window_colors))
     
     def _render(self):

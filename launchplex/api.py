@@ -13,5 +13,6 @@ class LaunchpadKeyboard:
 
     def update(self):
         self.output.put(Message(type="frame", data=copy.deepcopy(self.shader.frame)))
+        print("update")
 
     
