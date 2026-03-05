@@ -259,7 +259,7 @@ class PluginManager:
         while True:
             if self.loaded_plugins:
                 # get admin plugin output (this will get output of the first admin, then desert else admin output)
-                admin_output = Message(type="frame", data=Frame())
+                admin_output = Message(type="frame", data=None)
                 for plugin in self.loaded_plugins:
                     if plugin.permission == "admin":
                         if plugin.output.empty():
@@ -283,7 +283,7 @@ class PluginManager:
                         _ = plugin.output.get()
             
                 # send final output to shader
-                if plugin_output:
+                if plugin_output.data:
                     final_output = plugin_output.data
                     final_output.side_control_colors = admin_output.data.side_control_colors
                     self.finnal_output_queue.put(final_output)
