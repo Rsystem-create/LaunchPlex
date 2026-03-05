@@ -17,13 +17,5 @@ def main(ctx):
     
     while True:
         pad.update()
-
-
-        
-    
-
-
-        
-
-        
-
+        for msg in pad.input.get():
+            print(msg)

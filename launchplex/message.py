@@ -1,9 +1,9 @@
 from dataclasses import dataclass
+from typing import Union
 import mido
 from shader import Shader
 
 @dataclass
 class Message:
-    key: mido.messages.messages.Message = None
-    frame: Shader = None
-    log:dict = None
+    type: str
+    data: Union[str, int, dict]
