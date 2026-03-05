@@ -6,6 +6,7 @@ def main(ctx):
 
     def present_state():
         pad.shader.clear(target="all")
+        pad.shader.set_window_color(10)
         plugin_num = 0
         for plugin in pad.manager.plugins:
             if plugin_num >= 16:
@@ -39,16 +40,18 @@ def main(ctx):
 
     def key_response(msg):
         if msg.type == "key":
-            if msg.data["type"] == "note":
-                if msg.data["velocity"] == 0:
+            if msg.data["velocity"] == 0:
+                if msg.data["type"] == "note":
                     plugin_onoff(msg.data["value"])
+                elif msg.data["type"] == "control":
+                    pad.manager.switch_to_plugin("PluginManager")
         else:
             pass
 
-    pad.update()
+    present_state()
     while True:
         while not pad.input.empty():
             msg = pad.input.get()
             key_response(msg)
-            print(msg)
+        pad.update()
         time.sleep(0.01)

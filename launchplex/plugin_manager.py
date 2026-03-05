@@ -262,40 +262,41 @@ class PluginManager:
     def process_frame_msg(self):
         while True:
             if self.loaded_plugins:
+                print([i.name for i in self.loaded_plugins][0])
+                finnal_output = Frame()
+                frame_updated = False
                 # get admin plugin output (this will get output of the first admin, then desert else admin output)
-                admin_output = Message(type="frame", data=None)
                 for plugin in self.loaded_plugins:
                     if plugin.permission == "admin":
                         if plugin.output.empty():
                             continue
                         while not plugin.output.empty():
-                            admin_output = plugin.output.get()
-                        if admin_output:
+                            finnal_output = plugin.output.get().data
+                            frame_updated = True
                             break
+
+                
             
                 # pick out the output of the top layer plugin
-                plugin_output = Message(type="frame", data=None)
-                if self.loaded_plugins[0].permission == "admin":
-                    plugin_output = admin_output
-                else:
-                    while not self.loaded_plugins[0].output.empty():
-                        plugin_output = self.loaded_plugins[0].output.get()
-            
+                if not self.loaded_plugins[0].output.empty():
+                    finnal_output.note = self.loaded_plugins[0].output.get().data.note
+                    print(finnal_output.note)
+                    finnal_output.top_control = self.loaded_plugins[0].output.get().data.top_control
+                    frame_updated = True
+
                 # desert left shader_output
                 for plugin in self.loaded_plugins:
                     while not plugin.output.empty():
                         _ = plugin.output.get()
-            
-                # send final output to shader
-                if plugin_output.data and admin_output.data:
-                    final_output = plugin_output.data
-                    final_output.side_control = admin_output.data.side_control
-                    self.finnal_output_queue.put(final_output)
+
+                if frame_updated:
+                    # send final output to the output queue
+                    self.finnal_output_queue.put(finnal_output)
 
                     # send admin output to admin plugins
                     for plugin in self.loaded_plugins:
                         if plugin.permission == "admin":
-                            plugin.input.put(Message(type="frame", data=admin_output))
+                            plugin.input.put(Message(type="frame", data=finnal_output))
             time.sleep(0.1)
     
     def process_log_msg(self):
