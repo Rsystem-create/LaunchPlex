@@ -262,7 +262,6 @@ class PluginManager:
     def process_frame_msg(self):
         while True:
             if self.loaded_plugins:
-                print([i.name for i in self.loaded_plugins][0])
                 finnal_output = Frame()
                 frame_updated = False
                 # get admin plugin output (this will get output of the first admin, then desert else admin output)
@@ -280,7 +279,6 @@ class PluginManager:
                 # pick out the output of the top layer plugin
                 if not self.loaded_plugins[0].output.empty():
                     finnal_output.note = self.loaded_plugins[0].output.get().data.note
-                    print(finnal_output.note)
                     finnal_output.top_control = self.loaded_plugins[0].output.get().data.top_control
                     frame_updated = True
 

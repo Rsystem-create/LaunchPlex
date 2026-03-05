@@ -114,39 +114,69 @@ class Render:
         self.outport = outport
         self.shader_input_queue = shader_input_queue
         self.frame = Frame()
+        
+        self.target_fps = 60
+        self.frame_time = 1.0/self.target_fps
+        self.last_render = time.time()
+
+        self.midi_batch = []
     
+    def _send_batch(self, messages):
+        for msg in self.midi_batch:
+            self.outport.send(msg)
+        self.midi_batch.clear()
+
     def _render_note(self):
         note_colors = self.frame.note
         for row in range(8):
             for col in range(8):
                 note = NOTE_INITIAL - row * 10 + col
-                self.outport.send(mido.Message('note_on', note=note, velocity=note_colors[row][col]))
+                self.midi_batch.append(mido.Message('note_on', note=note, velocity=note_colors[row][col]))
     
     def _render_top_control(self):  
         top_control_colors = self.frame.top_control
         for i in range(8):
-            self.outport.send(mido.Message('control_change', control=TOP_CONTROL_INITIAL + i, value=top_control_colors[i]))
+            self.midi_batch.append(mido.Message('control_change', control=TOP_CONTROL_INITIAL + i, value=top_control_colors[i]))
     
     def _render_side_control(self):
         side_control_colors = self.frame.side_control
         for i in range(8):
-            self.outport.send(mido.Message('control_change', control=SIDE_CONTROL_INITIAL - i * 10, value=side_control_colors[i]))
+            self.midi_batch.append(mido.Message('control_change', control=SIDE_CONTROL_INITIAL - i * 10, value=side_control_colors[i]))
     
     def _render_window(self):
         window_colors = self.frame.window
-        self.outport.send(mido.Message('control_change', control=WINDOW, value=window_colors))
+        self.midi_batch.append(mido.Message('control_change', control=WINDOW, value=window_colors))
     
     def _render(self):
         self._render_note()
         self._render_top_control()
         self._render_side_control()
         self._render_window()
+        self._send_batch(self.midi_batch)
     
     def run(self):
         while True:
+
+            frames_recieved = 0
             while not self.shader_input_queue.empty():
                 self.frame = self.shader_input_queue.get()
-            self._render()
-            time.sleep(0.1)
+                frames_recieved += 1
+
+            now = time.time()
+
+            # render in fixed fps
+            if now - self.last_render >= self.frame_time:
+
+                self.midi_batch = []
+
+                self._render()
+
+                self.last_render = now
+            next_frame = self.last_render + self.frame_time
+            sleep_time = max(0, next_frame - time.time())
+            if sleep_time > 0:
+                time.sleep(sleep_time)
+
+            
 
             
