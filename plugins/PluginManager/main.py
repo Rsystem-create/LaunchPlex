@@ -51,4 +51,4 @@ def main(ctx):
             msg = pad.input.get()
             key_response(msg)
         pad.update()
-        time.sleep(0.001)
+        time.sleep(0.1)

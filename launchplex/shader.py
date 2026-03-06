@@ -156,27 +156,27 @@ class Render:
     
     def run(self):
         while True:
-
-            frames_recieved = 0
-            while not self.shader_input_queue.empty():
-                self.frame = self.shader_input_queue.get()
-                frames_recieved += 1
-
-            now = time.time()
-
-            # render in fixed fps
-            if now - self.last_render >= self.frame_time:
-
-                self.midi_batch = []
-
+            if not self.shader_input_queue.empty():
+                # 有帧：渲染
+                start = time.time()
+                while not self.shader_input_queue.empty():
+                    self.frame = self.shader_input_queue.get()
                 self._render()
+                end = time.time()
+                
+                # 计算本次渲染耗时
+                render_time = end - start
+                
+                # 如果渲染太快，就睡到下一帧该来的时间
+                if render_time < self.frame_time:
+                    time.sleep(self.frame_time - render_time)
+                # 如果渲染太慢，就不睡，直接继续（说明掉帧了）
+            else:
+                # 没有帧：安静地睡一会儿，别抢 CPU
+                # 睡 1ms 或 frame_time 的十分之一，取较小值
+                time.sleep(min(0.001, self.frame_time / 10))
+                    
 
-                self.last_render = now
-            next_frame = self.last_render + self.frame_time
-            sleep_time = max(0, next_frame - time.time())
-            if sleep_time > 0:
-                time.sleep(sleep_time)
+                
 
-            
-
-            
+                

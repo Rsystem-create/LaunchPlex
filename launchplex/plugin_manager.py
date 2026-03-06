@@ -264,23 +264,20 @@ class PluginManager:
             if self.loaded_plugins:
                 finnal_output = Frame()
                 frame_updated = False
-                # get admin plugin output (this will get output of the first admin, then desert else admin output)
-                for plugin in self.loaded_plugins:
-                    if plugin.permission == "admin":
-                        if plugin.output.empty():
-                            continue
-                        while not plugin.output.empty():
-                            finnal_output = plugin.output.get().data
-                            frame_updated = True
-                            break
-
                 
-            
-                # pick out the output of the top layer plugin
-                if not self.loaded_plugins[0].output.empty():
+                # get first layer plugin output
+                if self.loaded_plugins[0].permission == "admin":
+                    finnal_output = self.loaded_plugins[0].output.get().data
+                    frame_updated = True
+                else:
                     finnal_output.note = self.loaded_plugins[0].output.get().data.note
                     finnal_output.top_control = self.loaded_plugins[0].output.get().data.top_control
-                    frame_updated = True
+
+                    # get admin side control output
+                    for plugin in self.loaded_plugins:
+                        if plugin.permission == "admin":
+                            finnal_output.side_control = plugin.output.get().data.side_control
+                            frame_updated = True
 
                 # desert left shader_output
                 for plugin in self.loaded_plugins:
