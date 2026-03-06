@@ -237,52 +237,68 @@ class PluginManager:
 
     def process_key_msg(self):        
         while True:
+            loop_start = time.time()
             # key messages
-            while not self.key_queue.empty():
-                key_msg = self.key_queue.get()
-                # first layer plugin gets all notes and directions
-                if key_msg.type == "note_on":
-                    if self.loaded_plugins:
-                        row = 8 - key_msg.note // 10
-                        col = key_msg.note % 10 - 1
-                        self.loaded_plugins[0].input.put(Message(type="key", data={"type": "note", "value": (row, col), "velocity": key_msg.velocity}))
-                elif key_msg.control in self.keys.directions:
-                    if self.loaded_plugins:
-                        index = key_msg.control % 10 - 1
-                        self.loaded_plugins[0].input.put(Message(type="key", data={"type": "control", "value": index, "velocity": key_msg.value}))
+            if not self.key_queue.empty():
+                while not self.key_queue.empty():
+                    key_msg = self.key_queue.get()
+                    # first layer plugin gets all notes and directions
+                    if key_msg.type == "note_on":
+                        if self.loaded_plugins:
+                            row = 8 - key_msg.note // 10
+                            col = key_msg.note % 10 - 1
+                            self.loaded_plugins[0].input.put(Message(type="key", data={"type": "note", "value": (row, col), "velocity": key_msg.velocity}))
+                    elif key_msg.control in self.keys.directions:
+                        if self.loaded_plugins:
+                            index = key_msg.control % 10 - 1
+                            self.loaded_plugins[0].input.put(Message(type="key", data={"type": "control", "value": index, "velocity": key_msg.value}))
 
-                # admin plugin gets all other control messages
-                elif key_msg.control in self.keys.tabs or key_msg.control == self.keys.home:
-                    for plugin in self.loaded_plugins:
-                        if plugin.permission == "admin":
-                            index = (SIDE_CONTROL_INITIAL - key_msg.control) % 10
-                            plugin.input.put(Message(type="key", data={"type": "control", "value": index, "velocity": key_msg.value}))
+                    # admin plugin gets all other control messages
+                    elif key_msg.control in self.keys.tabs or key_msg.control == self.keys.home:
+                        for plugin in self.loaded_plugins:
+                            if plugin.permission == "admin":
+                                index = (SIDE_CONTROL_INITIAL - key_msg.control) % 10
+                                plugin.input.put(Message(type="key", data={"type": "control", "value": index, "velocity": key_msg.value}))
+            loop_elapsed = time.time() - loop_start
+            if loop_elapsed > 0.01:
+                print(f"[WARNING] key_msg_thread 单次执行耗时: {loop_elapsed*1000:.1f}ms")
             time.sleep(0.1)
+                
 
     def process_frame_msg(self):
         while True:
+            loop_start = time.time()
             if self.loaded_plugins:
                 finnal_output = Frame()
                 frame_updated = False
                 
                 # get first layer plugin output
                 if self.loaded_plugins[0].permission == "admin":
-                    finnal_output = self.loaded_plugins[0].output.get().data
-                    frame_updated = True
+                    try:
+                        finnal_output = self.loaded_plugins[0].output.get_nowait().data
+                        frame_updated = True
+                    except queue.Empty:
+                        pass
                 else:
-                    finnal_output.note = self.loaded_plugins[0].output.get().data.note
-                    finnal_output.top_control = self.loaded_plugins[0].output.get().data.top_control
+                    try:    
+                        finnal_output.note = self.loaded_plugins[0].output.get_nowait().data.note
+                        finnal_output.top_control = self.loaded_plugins[0].output.get_nowait().data.top_control
+                    except queue.Empty:
+                        pass
 
                     # get admin side control output
                     for plugin in self.loaded_plugins:
                         if plugin.permission == "admin":
-                            finnal_output.side_control = plugin.output.get().data.side_control
-                            frame_updated = True
+                            try:    
+                                finnal_output.side_control = plugin.output.get_nowait().data.side_control
+                                frame_updated = True
+                            except queue.Empty:
+                                pass
 
                 # desert left shader_output
                 for plugin in self.loaded_plugins:
                     while not plugin.output.empty():
-                        _ = plugin.output.get()
+                        _ = plugin.output.get_nowait()
 
                 if frame_updated:
                     # send final output to the output queue
@@ -292,23 +308,31 @@ class PluginManager:
                     for plugin in self.loaded_plugins:
                         if plugin.permission == "admin":
                             plugin.input.put(Message(type="frame", data=finnal_output))
+            loop_elapsed = time.time() - loop_start
+            if loop_elapsed > 0.01:
+                print(f"[WARNING] frame_msg_thread 单次执行耗时: {loop_elapsed*1000:.1f}ms")
             time.sleep(0.1)
     
     def process_log_msg(self):
+        loop_start = time.time()
         current_time = datetime.now().strftime("%Y-%m-%d")
         with open(f"log-{current_time}.txt", "a") as log_file:
             while True:
-                while not self.log_queue.empty():
-                    log_msg = self.log_queue.get()
-            
-                    # send log messages to admin plugins
-                    for plugin in self.loaded_plugins:
-                        if plugin.permission == "admin":
-                            plugin.input.put(Message(type="log", data=log_msg))
+                if not self.log_queue.empty():
+                    while not self.log_queue.empty():
+                        log_msg = self.log_queue.get()
+                
+                        # send log messages to admin plugins
+                        for plugin in self.loaded_plugins:
+                            if plugin.permission == "admin":
+                                plugin.input.put(Message(type="log", data=log_msg))
 
-                    # write log messages to file
-                    log_file.write(f"{log_msg}\n")
-                time.sleep(0.1)
+                        # write log messages to file
+                        log_file.write(f"{log_msg}\n")
+        loop_elapsed = time.time() - loop_start
+        if loop_elapsed > 0.01:
+                print(f"[WARNING] log_msg_thread 单次执行耗时: {loop_elapsed*1000:.1f}ms")
+        time.sleep(0.1)
 
     def _startup(self):
         for plugin in self.startup:
