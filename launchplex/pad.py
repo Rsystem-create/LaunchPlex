@@ -59,6 +59,3 @@ class Pad:
         while True:
             time.sleep(0.1)
 
-if __name__ == "__main__":
-    p = Pad()
-    p.run()

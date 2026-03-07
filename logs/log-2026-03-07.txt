@@ -1,0 +1,4 @@
+{'operation': 'run_plugin', 'plugin': 'PluginManager'}
+{'operation': 'run_plugin', 'plugin': 'light_all'}
+{'operation': 'switch_to_plugin', 'plugin': 'PluginManager'}
+{'operation': 'kill_plugin', 'plugin': 'light_all'}

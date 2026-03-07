@@ -320,27 +320,31 @@ class PluginManager:
             time.sleep(0.1)
     
     def process_log_msg(self):
-        loop_start = time.time()
 
         current_time = datetime.now().strftime("%Y-%m-%d")
-        with open(f"logs/log-{current_time}.txt", "a") as log_file:
-            while True:
-                if not self.log_queue.empty():
-                    while not self.log_queue.empty():
-                        log_msg = self.log_queue.get()
-                
-                        # send log messages to admin plugins
-                        for plugin in self.loaded_plugins:
-                            if plugin.permission == "admin":
-                                plugin.input.put(Message(type="log", data=log_msg))
+        
+        while True:
+            loop_start = time.time()
 
-                        # write log messages to file
+            # get log messages
+            if not self.log_queue.empty():
+                while not self.log_queue.empty():
+                    log_msg = self.log_queue.get()
+            
+                    # send log messages to admin plugins
+                    for plugin in self.loaded_plugins:
+                        if plugin.permission == "admin":
+                            plugin.input.put(Message(type="log", data=log_msg))
+
+                    # write log messages to file
+                    with open(f"logs/log-{current_time}.txt", "a") as log_file:
                         log_file.write(f"{log_msg}\n")
 
-        loop_elapsed = time.time() - loop_start
-        if loop_elapsed > 0.01:
-                print(f"[WARNING] log_msg_thread time consuming: {loop_elapsed*1000:.1f}ms")
-        time.sleep(0.1)
+            # time consuming check
+            loop_elapsed = time.time() - loop_start
+            if loop_elapsed > 0.01:
+                    print(f"[WARNING] log_msg_thread time consuming: {loop_elapsed*1000:.1f}ms")
+            time.sleep(0.1)
 
     def _startup(self):
         for plugin in self.startup:
@@ -364,12 +368,3 @@ class PluginManager:
         while True:
             time.sleep(0.1)
 
-
-
-
-if __name__ == "__main__":
-    q1 = queue.Queue()
-    q2 = queue.Queue()
-    pm = PluginManager(key_queue=q1, output_queue=q2)
-    pm.list_plugins()
-    pm.run_plugin("plugin_test")

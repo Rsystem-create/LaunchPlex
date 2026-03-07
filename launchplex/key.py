@@ -37,8 +37,3 @@ class KeyMonitor:
                 time.sleep(0.01)
         except KeyboardInterrupt:
             print("KeyboardInterrupt -> Exiting")
-
-if __name__ == "__main__":
-    key_queue = queue.Queue()
-    km = KeyMonitor(mido.open_input('Launchpad Mini MK3:Launchpad Mini MK3 LPMiniMK3 MI 16:1'), key_queue)
-    km.run()
