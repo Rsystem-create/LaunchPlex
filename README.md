@@ -73,7 +73,4 @@ LaunchPlex(Launchpad Platform for Light EXecution)是一个基于Python开发的
 ## 反馈
 https://gitee.com/R_system/launchplex
 
-## 项目进展
-已开发一周，仓库已有可以运行插件的版本，项目仍在开发中， 目前在实现管理员权限插件的相关逻辑.
-
 
