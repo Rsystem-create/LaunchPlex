@@ -106,7 +106,7 @@ class PluginManager:
         t.start()
 
         self.loaded_plugins.insert(0, plugin)
-        self.log_queue.put({"run_plugin": plugin_name})
+        self.log_queue.put({"operation": "run_plugin", "plugin": plugin_name})
     
     def kill_plugin(self, plugin_name:str):
         for plugin in self.loaded_plugins:
@@ -114,14 +114,14 @@ class PluginManager:
                 # plugin.key_queue.put("exit")
                 plugin.state = "stop"
                 self.loaded_plugins.remove(plugin)
-                self.log_queue.put({"kill_plugin": plugin_name})
+                self.log_queue.put({"operation": "kill_plugin", "plugin": plugin_name})
     
     def switch_to_plugin(self, plugin_name:str):
         for plugin in self.loaded_plugins:
             if plugin.name == plugin_name:
                 self.loaded_plugins.remove(plugin)
                 self.loaded_plugins.insert(0, plugin)
-        self.log_queue.put({"switch_to_plugin": plugin_name})
+        self.log_queue.put({"operation": "switch_to_plugin", "plugin": plugin_name})
     
     def interface(self):
         while True:
@@ -238,6 +238,7 @@ class PluginManager:
     def process_key_msg(self):        
         while True:
             loop_start = time.time()
+
             # key messages
             if not self.key_queue.empty():
                 while not self.key_queue.empty():
@@ -259,15 +260,17 @@ class PluginManager:
                             if plugin.permission == "admin":
                                 index = (SIDE_CONTROL_INITIAL - key_msg.control) % 10
                                 plugin.input.put(Message(type="key", data={"type": "control", "value": index, "velocity": key_msg.value}))
+
             loop_elapsed = time.time() - loop_start
             if loop_elapsed > 0.01:
-                print(f"[WARNING] key_msg_thread 单次执行耗时: {loop_elapsed*1000:.1f}ms")
+                print(f"[WARNING] key_msg_thread time consumeing: {loop_elapsed*1000:.1f}ms")
             time.sleep(0.1)
                 
 
     def process_frame_msg(self):
         while True:
             loop_start = time.time()
+
             if self.loaded_plugins:
                 finnal_output = Frame()
                 frame_updated = False
@@ -280,9 +283,11 @@ class PluginManager:
                     except queue.Empty:
                         pass
                 else:
-                    try:    
-                        finnal_output.note = self.loaded_plugins[0].output.get_nowait().data.note
-                        finnal_output.top_control = self.loaded_plugins[0].output.get_nowait().data.top_control
+                    try:
+                        plugin_ouoput = self.loaded_plugins[0].output.get_nowait()
+                        finnal_output.note = plugin_ouoput.data.note
+                        finnal_output.top_control = plugin_ouoput.data.top_control
+                        frame_updated = True
                     except queue.Empty:
                         pass
 
@@ -308,15 +313,17 @@ class PluginManager:
                     for plugin in self.loaded_plugins:
                         if plugin.permission == "admin":
                             plugin.input.put(Message(type="frame", data=finnal_output))
+
             loop_elapsed = time.time() - loop_start
             if loop_elapsed > 0.01:
-                print(f"[WARNING] frame_msg_thread 单次执行耗时: {loop_elapsed*1000:.1f}ms")
+                print(f"[WARNING] frame_msg_thread time consuming: {loop_elapsed*1000:.1f}ms")
             time.sleep(0.1)
     
     def process_log_msg(self):
         loop_start = time.time()
+
         current_time = datetime.now().strftime("%Y-%m-%d")
-        with open(f"log-{current_time}.txt", "a") as log_file:
+        with open(f"logs/log-{current_time}.txt", "a") as log_file:
             while True:
                 if not self.log_queue.empty():
                     while not self.log_queue.empty():
@@ -329,9 +336,10 @@ class PluginManager:
 
                         # write log messages to file
                         log_file.write(f"{log_msg}\n")
+
         loop_elapsed = time.time() - loop_start
         if loop_elapsed > 0.01:
-                print(f"[WARNING] log_msg_thread 单次执行耗时: {loop_elapsed*1000:.1f}ms")
+                print(f"[WARNING] log_msg_thread time consuming: {loop_elapsed*1000:.1f}ms")
         time.sleep(0.1)
 
     def _startup(self):

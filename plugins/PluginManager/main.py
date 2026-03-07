@@ -1,5 +1,6 @@
 import launchplex as lpx
 import time
+import queue
 
 def main(ctx):
     pad = lpx.LaunchpadKeyboard(context=ctx)
@@ -42,13 +43,23 @@ def main(ctx):
                     plugin_onoff(msg.data["value"])
                 elif msg.data["type"] == "control":
                     pad.manager.switch_to_plugin("PluginManager")
+            pad.update()
+        elif msg.type == "frame":
+            pass
+        elif msg.type == "log":
+            if msg.data["operation"] == "switch_to_plugin" and msg.data["plugin"] == "PluginManager":
+                present_state()
         else:
             pass
+
 
     present_state()
     while True:
         while not pad.input.empty():
-            msg = pad.input.get()
-            key_response(msg)
-        pad.update()
+            try:    
+                msg = pad.input.get_nowait()
+                print(msg)
+                key_response(msg)
+            except queue.Empty:
+                pass
         time.sleep(0.1)
