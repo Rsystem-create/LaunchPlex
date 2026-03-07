@@ -50,6 +50,7 @@ class PluginManager:
         self.log_queue = log_queue
         self.keys = KeyboardLayout()
         self.frame = Frame()
+        self.frames = {}
         
         with open("config/permission/admin.txt", "r") as admin:
             self.admin = json.load(admin)
@@ -279,31 +280,49 @@ class PluginManager:
                 if self.loaded_plugins[0].permission == "admin":
                     try:
                         finnal_output = self.loaded_plugins[0].output.get_nowait().data
+                        self.frames[self.loaded_plugins[0].name] = finnal_output
                         frame_updated = True
                     except queue.Empty:
-                        pass
+                        try:
+                            finnal_output = self.frames[self.loaded_plugins[0].name]
+                            frame_updated = True
+                        except KeyError:
+                            pass
                 else:
                     try:
-                        plugin_ouoput = self.loaded_plugins[0].output.get_nowait()
-                        finnal_output.note = plugin_ouoput.data.note
-                        finnal_output.top_control = plugin_ouoput.data.top_control
+                        plugin_output = self.loaded_plugins[0].output.get_nowait().data
+                        self.frames[self.loaded_plugins[0].name] = plugin_output
+                        finnal_output.note = plugin_output.note
+                        finnal_output.top_control = plugin_output.top_control
                         frame_updated = True
                     except queue.Empty:
-                        pass
+                        try:
+                            plugin_output = self.frames[self.loaded_plugins[0].name]
+                            finnal_output.note = plugin_output.note
+                            finnal_output.top_control = plugin_output.top_control
+                            frame_updated = True
+                        except KeyError:
+                            pass
 
                     # get admin side control output
                     for plugin in self.loaded_plugins:
                         if plugin.permission == "admin":
-                            try:    
-                                finnal_output.side_control = plugin.output.get_nowait().data.side_control
-                                frame_updated = True
+                            try:
+                                admin_frame = plugin.output.get_nowait().data
+                                self.frames[plugin.name] = admin_frame
                             except queue.Empty:
-                                pass
+                                try:
+                                    admin_frame = self.frames[plugin.name]
+                                except KeyError:    
+                                    pass
+                            finnal_output.side_control = admin_frame.side_control
+                            frame_updated = True
 
                 # desert left shader_output
                 for plugin in self.loaded_plugins:
                     while not plugin.output.empty():
-                        _ = plugin.output.get_nowait()
+                        other_frame = plugin.output.get_nowait().data
+                        self.frames[plugin.name] = other_frame
 
                 if frame_updated:
                     # send final output to the output queue
