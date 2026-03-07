@@ -258,7 +258,7 @@ class PluginManager:
                     elif key_msg.control in self.keys.tabs or key_msg.control == self.keys.home:
                         for plugin in self.loaded_plugins:
                             if plugin.permission == "admin":
-                                index = (SIDE_CONTROL_INITIAL - key_msg.control) % 10
+                                index = (SIDE_CONTROL_INITIAL - key_msg.control) // 10
                                 plugin.input.put(Message(type="key", data={"type": "control", "value": index, "velocity": key_msg.value}))
 
             loop_elapsed = time.time() - loop_start
@@ -272,7 +272,7 @@ class PluginManager:
             loop_start = time.time()
 
             if self.loaded_plugins:
-                finnal_output = Frame()
+                finnal_output = self.frame
                 frame_updated = False
                 
                 # get first layer plugin output
@@ -321,7 +321,7 @@ class PluginManager:
     
     def process_log_msg(self):
 
-        current_time = datetime.now().strftime("%Y-%m-%d")
+        log_time = datetime.now().strftime("%Y-%m-%d")
         
         while True:
             loop_start = time.time()
@@ -337,8 +337,9 @@ class PluginManager:
                             plugin.input.put(Message(type="log", data=log_msg))
 
                     # write log messages to file
-                    with open(f"logs/log-{current_time}.txt", "a") as log_file:
-                        log_file.write(f"{log_msg}\n")
+                    current_time = datetime.now().strftime("[%H:%M:%S]")
+                    with open(f"logs/log-{log_time}.txt", "a") as log_file:
+                        log_file.write(f"{current_time}{log_msg}\n")
 
             # time consuming check
             loop_elapsed = time.time() - loop_start

@@ -1,10 +1,21 @@
 import mido
 import time
 
+# color positions
 NOTE_INITIAL = 81
 TOP_CONTROL_INITIAL = 91
 SIDE_CONTROL_INITIAL = 89
 WINDOW = 0
+
+# common colors
+WHITE = 3
+RED = 5
+ORANGE = 9
+YELLOW = 13
+GREEN = 21
+CYAN = 33
+BLUE = 41
+PURPLE = 49
 
 class Frame:
     def __init__(self):
@@ -21,6 +32,12 @@ class Shader:
 
     def set_note_color(self, row, col, color:int=0):
         self.frame.note[row][col] = color
+
+    def set_top_control_color(self, index, color:int=0):
+        self.frame.top_control[index] = color
+
+    def set_side_control_color(self, index, color:int=0):
+        self.frame.side_control[index] = color
     
     def set_control_color(self, index, if_top:bool = True, color:int=0):
         if if_top:
@@ -153,13 +170,6 @@ class Render:
         self._render_side_control()
         self._render_window()
         self._send_batch(self.midi_batch)
-    
-    # def run(self):
-    #     while True:
-    #         if not self.shader_input_queue.empty():
-    #             while not self.shader_input_queue.empty():
-    #                 self.frame = self.shader_input_queue.get()
-    #             self._render()
 
     def run(self):
         while True:
