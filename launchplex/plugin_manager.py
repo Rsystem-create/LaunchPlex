@@ -115,6 +115,7 @@ class PluginManager:
                 # plugin.key_queue.put("exit")
                 plugin.state = "stop"
                 self.loaded_plugins.remove(plugin)
+                del self.frames[plugin_name] # desert left plugin frame
                 self.log_queue.put({"operation": "kill_plugin", "plugin": plugin_name})
     
     def switch_to_plugin(self, plugin_name:str):

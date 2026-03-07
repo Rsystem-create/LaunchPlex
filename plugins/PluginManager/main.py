@@ -49,17 +49,18 @@ def main(ctx):
 
         pad.update()
     
-    def plugin_onoff(key):
+    def plugin_control(key):
         row, col = key
-        plugin_index = (row//2)*4 + col//2
-        if len(pad.manager.plugins) > plugin_index:
-            plugin = pad.manager.plugins[plugin_index]
-            if plugin.state == "running":
-                pad.manager.kill_plugin(plugin.name)
-            else:
-                plugin.state = "stop"
-                pad.manager.run_plugin(plugin.name)
-            present_state()
+        if row % 2 == 1 and col % 2 == 1:   # section 4: plugin on/off
+            plugin_index = (row//2)*4 + col//2
+            if len(pad.manager.plugins) > plugin_index:
+                plugin = pad.manager.plugins[plugin_index]
+                if plugin.state == "running":
+                    pad.manager.kill_plugin(plugin.name)
+                else:
+                    plugin.state = "stop"
+                    pad.manager.run_plugin(plugin.name)
+                present_state()
 
 
 
@@ -68,7 +69,7 @@ def main(ctx):
         if msg.type == "key":
             if msg.data["velocity"] == 0:
                 if msg.data["type"] == "note":
-                    plugin_onoff(msg.data["value"])
+                    plugin_control(msg.data["value"])
                 elif msg.data["type"] == "control":
                     if msg.data["value"] == 7:
                         pad.manager.switch_to_plugin("PluginManager")
