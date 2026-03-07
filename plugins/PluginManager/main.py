@@ -73,7 +73,10 @@ def main(ctx):
                     if msg.data["value"] == 7:
                         pad.manager.switch_to_plugin("PluginManager")
                     else:
-                        pad.manager.switch_to_plugin(pad.manager.loaded_plugins[msg.data["value"]].name)
+                        try:
+                            pad.manager.switch_to_plugin(pad.manager.loaded_plugins[msg.data["value"]].name)
+                        except IndexError:
+                            pass
                         present_control_state()
             pad.update()
         elif msg.type == "frame":
