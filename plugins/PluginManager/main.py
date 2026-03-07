@@ -1,5 +1,6 @@
 import launchplex as lpx
 import time
+import queue
 
 def main(ctx):
     pad = lpx.LaunchpadKeyboard(context=ctx)
@@ -15,17 +16,14 @@ def main(ctx):
             row, col = (pos//8)*2, pos%8
             pad.shader.draw_rect((row, col), (row+1, col+1), 5)
             pad.shader.clear_note_color(row+1, col+1)
-            print(plugin.name, plugin.state)
             if plugin.state == "running":
                 pad.shader.set_note_color(row+1, col+1, 21)
             plugin_num += 1
         pad.update()
-        print("present_state")
     
     def plugin_onoff(key):
         row, col = key
         plugin_index = (row//2)*4 + col//2
-        print(f"{plugin_index}, {row}, {col}")
         if len(pad.manager.plugins) > plugin_index:
             plugin = pad.manager.plugins[plugin_index]
             if plugin.state == "running":
@@ -45,13 +43,23 @@ def main(ctx):
                     plugin_onoff(msg.data["value"])
                 elif msg.data["type"] == "control":
                     pad.manager.switch_to_plugin("PluginManager")
+            pad.update()
+        elif msg.type == "frame":
+            pass
+        elif msg.type == "log":
+            if msg.data["operation"] == "switch_to_plugin" and msg.data["plugin"] == "PluginManager":
+                present_state()
         else:
             pass
+
 
     present_state()
     while True:
         while not pad.input.empty():
-            msg = pad.input.get()
-            key_response(msg)
-        pad.update()
-        time.sleep(0.01)
+            try:    
+                msg = pad.input.get_nowait()
+                print(msg)
+                key_response(msg)
+            except queue.Empty:
+                pass
+        time.sleep(0.1)
