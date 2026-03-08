@@ -59,11 +59,15 @@ LaunchPlex(Launchpad Platform for Light EXecution)是一个基于Python开发的
   def main(ctx):  # 插件主函数， 参数ctx为插件上下文
       pad = lpx.LaunchpadKeyboard(context=ctx)  # 创建键盘对象
       while True:
-          for i in range(8):
-              for j in range(8):
-                  pad.shader.set_color(row = i, col = j, color = i * 8 + j) # 调用shader模块函数点亮按键
-                  pad.update()  # 更新键盘
-                  time.sleep(0.1)
+          if if_stop:
+            time.sleep(1)
+          else:
+              for i in range(8):
+                  for j in range(8):
+                      pad.shader.set_color(row = i, col = j, color = i * 8 + j) # 调用shader模块函数点亮按键
+                      pad.update()  # 更新键盘
+                      time.sleep(0.1)
+              if_stop = True
   ```
 
   ```python

@@ -62,3 +62,6 @@
 [18:07:51]{'operation': 'switch_to_plugin', 'plugin': 'PluginManager'}
 [18:07:53]{'operation': 'run_plugin', 'plugin': 'light_all'}
 [18:08:00]{'operation': 'switch_to_plugin', 'plugin': '1'}
+[21:44:15]{'operation': 'run_plugin', 'plugin': 'PluginManager'}
+[21:44:22]{'operation': 'run_plugin', 'plugin': 'light_all'}
+[21:51:37]{'operation': 'run_plugin', 'plugin': 'PluginManager'}
