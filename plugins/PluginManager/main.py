@@ -6,6 +6,11 @@ import json
 
 def main(ctx):
     pad = lpx.LaunchpadKeyboard(context=ctx)
+    side_present_loaded_plugins = []
+
+    for plugin in pad.manager.loaded_plugins:
+        side_present_loaded_plugins.append(plugin)
+
     with open("plugins/PluginManager/config/color.txt", "r") as f:
         colors = json.load(f)
     
@@ -30,7 +35,7 @@ def main(ctx):
     
     def present_control_state():
         loaded_plugin_num = 0
-        for plugin in pad.manager.loaded_plugins:
+        for plugin in side_present_loaded_plugins:
             if loaded_plugin_num >= 7:
                 break
             pad.shader.set_side_control_color(loaded_plugin_num, color(plugin.name))
@@ -57,9 +62,12 @@ def main(ctx):
                 plugin = pad.manager.plugins[plugin_index]
                 if plugin.state == "running":
                     pad.manager.kill_plugin(plugin.name)
+                    side_present_loaded_plugins.remove(plugin)
                 else:
                     plugin.state = "stop"
                     pad.manager.run_plugin(plugin.name)
+                    side_present_loaded_plugins.append(plugin)
+
                 present_state()
 
 
@@ -75,7 +83,7 @@ def main(ctx):
                         pad.manager.switch_to_plugin("PluginManager")
                     else:
                         try:
-                            pad.manager.switch_to_plugin(pad.manager.loaded_plugins[msg.data["value"]].name)
+                            pad.manager.switch_to_plugin(side_present_loaded_plugins[msg.data["value"]].name)
                         except IndexError:
                             pass
                         present_control_state()
