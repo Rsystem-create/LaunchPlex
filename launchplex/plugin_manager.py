@@ -66,7 +66,10 @@ class PluginManager:
         self.plugins = []
         for file in os.listdir("plugins"):
             plugin = Plugin(file)
-            self.plugins.append(plugin)
+            if plugin.permission == "admin":
+                self.plugins.insert(0, plugin)
+            else:
+                self.plugins.insert(-1, plugin)
             
     def list_plugins(self):
         print("Available plugins:")
@@ -391,7 +394,7 @@ class PluginManager:
 
             # time consuming check
             loop_elapsed = time.time() - loop_start
-            if loop_elapsed > 0.01:
+            if loop_elapsed > 0.1:
                     print(f"[WARNING] log_msg_thread time consuming: {loop_elapsed*1000:.1f}ms")
             time.sleep(0.05)
 
