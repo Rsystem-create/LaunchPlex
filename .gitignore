@@ -2,4 +2,4 @@ venv
 trash
 **/tempCodeRunnerFile.py
 **/__pycache__
-log/*
+logs/*
