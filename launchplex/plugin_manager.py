@@ -263,7 +263,7 @@ class PluginManager:
                             index = key_msg.control % 10 - 1
                             self.loaded_plugins[0].input.put(Message(
                                 type="key", 
-                                data={"type": "control", 
+                                data={"type": "top_control", 
                                       "value": index, 
                                       "velocity": key_msg.value}))
 
@@ -274,7 +274,7 @@ class PluginManager:
                                 index = (SIDE_CONTROL_INITIAL - key_msg.control) // 10
                                 plugin.input.put(Message(
                                     type="key", 
-                                    data={"type": "control", 
+                                    data={"type": "side_control", 
                                           "value": index, 
                                           "velocity": key_msg.value}))
                 except queue.Empty:

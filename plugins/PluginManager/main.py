@@ -78,7 +78,7 @@ def main(ctx):
             if msg.data["velocity"] == 0:
                 if msg.data["type"] == "note":
                     plugin_control(msg.data["value"])
-                elif msg.data["type"] == "control":
+                elif msg.data["type"] == "side_control":
                     if msg.data["value"] == 7:
                         pad.manager.switch_to_plugin("PluginManager")
                     else:
