@@ -66,7 +66,10 @@ class PluginManager:
         self.plugins = []
         for file in os.listdir("plugins"):
             plugin = Plugin(file)
-            self.plugins.append(plugin)
+            if plugin.permission == "admin":
+                self.plugins.insert(0, plugin)
+            else:
+                self.plugins.insert(-1, plugin)
             
     def list_plugins(self):
         print("Available plugins:")
@@ -242,41 +245,58 @@ class PluginManager:
             loop_start = time.time()
 
             # key messages
-            if not self.key_queue.empty():
-                while not self.key_queue.empty():
-                    key_msg = self.key_queue.get()
+            while True:
+                try:
+                    key_msg = self.key_queue.get_nowait()
                     # first layer plugin gets all notes and directions
                     if key_msg.type == "note_on":
                         if self.loaded_plugins:
                             row = 8 - key_msg.note // 10
                             col = key_msg.note % 10 - 1
-                            self.loaded_plugins[0].input.put(Message(type="key", data={"type": "note", "value": (row, col), "velocity": key_msg.velocity}))
+                            self.loaded_plugins[0].input.put(Message(
+                                type="key", 
+                                data={"type": "note", 
+                                      "value": (row, col), 
+                                      "velocity": key_msg.velocity}))
                     elif key_msg.control in self.keys.directions:
                         if self.loaded_plugins:
                             index = key_msg.control % 10 - 1
-                            self.loaded_plugins[0].input.put(Message(type="key", data={"type": "control", "value": index, "velocity": key_msg.value}))
+                            self.loaded_plugins[0].input.put(Message(
+                                type="key", 
+                                data={"type": "control", 
+                                      "value": index, 
+                                      "velocity": key_msg.value}))
 
                     # admin plugin gets all other control messages
                     elif key_msg.control in self.keys.tabs or key_msg.control == self.keys.home:
                         for plugin in self.loaded_plugins:
                             if plugin.permission == "admin":
                                 index = (SIDE_CONTROL_INITIAL - key_msg.control) // 10
-                                plugin.input.put(Message(type="key", data={"type": "control", "value": index, "velocity": key_msg.value}))
+                                plugin.input.put(Message(
+                                    type="key", 
+                                    data={"type": "control", 
+                                          "value": index, 
+                                          "velocity": key_msg.value}))
+                except queue.Empty:
+                    break
 
             loop_elapsed = time.time() - loop_start
             if loop_elapsed > 0.01:
                 print(f"[WARNING] key_msg_thread time consumeing: {loop_elapsed*1000:.1f}ms")
-            time.sleep(0.1)
+            time.sleep(0.001)
                 
 
     def process_frame_msg(self):
+        last_frame_time = time.time()
+        min_frame_interval = 0.01
         while True:
             loop_start = time.time()
-
+            frame_updated = False
+            
             if self.loaded_plugins:
                 finnal_output = self.frame
                 frame_updated = False
-                
+
                 # get first layer plugin output
                 if self.loaded_plugins[0].permission == "admin":
                     try:
@@ -321,9 +341,12 @@ class PluginManager:
 
                 # desert left shader_output
                 for plugin in self.loaded_plugins:
-                    while not plugin.output.empty():
-                        other_frame = plugin.output.get_nowait().data
-                        self.frames[plugin.name] = other_frame
+                    while True:
+                        try:
+                            other_frame = plugin.output.get_nowait().data
+                            self.frames[plugin.name] = other_frame
+                        except queue.Empty:
+                            break
 
                 if frame_updated:
                     # send final output to the output queue
@@ -337,7 +360,12 @@ class PluginManager:
             loop_elapsed = time.time() - loop_start
             if loop_elapsed > 0.01:
                 print(f"[WARNING] frame_msg_thread time consuming: {loop_elapsed*1000:.1f}ms")
-            time.sleep(0.1)
+            
+            
+            elapsed = time.time() - last_frame_time
+            if elapsed < min_frame_interval:
+                time.sleep(min_frame_interval - elapsed)
+            last_frame_time = time.time()
     
     def process_log_msg(self):
 
@@ -348,24 +376,27 @@ class PluginManager:
 
             # get log messages
             if not self.log_queue.empty():
-                while not self.log_queue.empty():
-                    log_msg = self.log_queue.get()
-            
-                    # send log messages to admin plugins
-                    for plugin in self.loaded_plugins:
-                        if plugin.permission == "admin":
-                            plugin.input.put(Message(type="log", data=log_msg))
+                while True:
+                    try:
+                        log_msg = self.log_queue.get_nowait()
 
-                    # write log messages to file
-                    current_time = datetime.now().strftime("[%H:%M:%S]")
-                    with open(f"logs/log-{log_time}.txt", "a") as log_file:
-                        log_file.write(f"{current_time}{log_msg}\n")
+                        # send log messages to admin plugins
+                        for plugin in self.loaded_plugins:
+                            if plugin.permission == "admin":
+                                plugin.input.put(Message(type="log", data=log_msg))
+
+                        # write log messages to file
+                        current_time = datetime.now().strftime("[%H:%M:%S]")
+                        with open(f"logs/log-{log_time}.txt", "a") as log_file:
+                            log_file.write(f"{current_time}{log_msg}\n")
+                    except queue.Empty:
+                        break
 
             # time consuming check
             loop_elapsed = time.time() - loop_start
-            if loop_elapsed > 0.01:
+            if loop_elapsed > 0.1:
                     print(f"[WARNING] log_msg_thread time consuming: {loop_elapsed*1000:.1f}ms")
-            time.sleep(0.1)
+            time.sleep(0.05)
 
     def _startup(self):
         for plugin in self.startup:
