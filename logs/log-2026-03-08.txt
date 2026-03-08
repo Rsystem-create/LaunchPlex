@@ -1,0 +1,3 @@
+[13:13:55]{'operation': 'run_plugin', 'plugin': 'PluginManager'}
+[13:14:04]{'operation': 'run_plugin', 'plugin': 'PluginManager'}
+[13:14:13]{'operation': 'run_plugin', 'plugin': '1'}
