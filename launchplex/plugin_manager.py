@@ -387,7 +387,7 @@ class PluginManager:
 
                         # write log messages to file
                         current_time = datetime.now().strftime("[%H:%M:%S]")
-                        with open(f"logs/log-{log_time}.txt", "a") as log_file:
+                        with open(f"logs/log-{log_time}.log", "a") as log_file:
                             log_file.write(f"{current_time}{log_msg}\n")
                     except queue.Empty:
                         break
